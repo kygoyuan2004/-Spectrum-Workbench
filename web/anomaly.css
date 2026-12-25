@@ -1,0 +1,35 @@
+#view-anomaly{margin:32px 0 24px;color:var(--ink);font-size:13px}
+#view-anomaly [hidden]{display:none!important}
+#view-anomaly .heading,.a-bar,.a-title,.a-actions,.a-switch{display:flex;align-items:center;gap:12px}
+#view-anomaly .heading,.a-bar{justify-content:space-between;flex-wrap:wrap}
+#view-anomaly .heading{margin:0 0 24px}
+.a-title{flex-wrap:wrap;gap:16px}.a-title span,.a-mono,.a-note,#a-position,#a-plots figcaption{color:var(--dim);font-size:13px}
+.a-switch{margin-inline-start:auto;border:1px solid var(--rim);border-radius:6px;padding:4px;gap:4px}
+.a-switch button{height:28px;padding:0 12px;border-radius:4px}
+.a-switch button[aria-pressed=true]{background:#181818;color:white}
+#a-filters{display:flex;justify-content:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+#a-filters label{display:grid;gap:8px;flex:1 1 180px;min-width:0;max-width:380px;color:var(--gray)}
+#a-filters select{background:#fff;border:1px solid var(--rim);height:36px;border-radius:4px;padding:0 8px;color:var(--ink);width:100%;min-width:0}
+.a-work{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.a-bar{border-bottom:1px solid var(--line);padding:12px 16px;min-height:60px}
+.a-bar.a-bottom{border-top:1px solid var(--line);border-bottom:0;margin-top:auto}
+.a-actions{gap:12px}.a-mono,.a-note,#a-number,#a-position{font-variant-numeric:tabular-nums}
+#a-plots{display:flex;align-items:center;justify-content:center;gap:12px;padding:20px 16px;min-height:320px;background:var(--surface)}
+#a-plots figure{width:fit-content;max-width:100%;min-width:0;margin:0;text-align:center;background:var(--surface)}
+#a-plots img{display:block;width:68vh;max-width:100%;height:auto;max-height:68vh;margin-inline:auto;object-fit:contain}
+#a-plots figcaption{margin-top:12px}
+.a-summary{max-width:900px;padding:24px;overflow-wrap:anywhere;line-height:1.7;text-align:left}
+#a-status{font-size:15px;color:var(--gray)}
+#a-status[data-done=yes]{font-weight:600;font-size:28px;color:var(--ink);line-height:36px}
+#a-result dl{display:grid;grid-template-columns:auto 1fr;gap:12px 24px;margin:20px 0 24px;padding-bottom:24px;border-bottom:1px solid var(--line)}
+#a-result dt{color:var(--dim)}#a-result dd{margin:0;font-weight:500}
+#a-zh{margin:8px 0 16px;font-size:15px}#a-result summary{cursor:pointer;color:var(--gray)}
+#a-result pre{overflow:visible;font-size:12px}
+#a-label{background:var(--surface);padding:12px;margin-top:16px;border-left:2px solid #333}
+.a-note{margin-top:16px;line-height:1.7}
+#view-anomaly .primary{background:#171717;color:white;height:36px;padding:0 16px}
+#view-anomaly .btn{padding:0 12px;height:36px}
+/* 并排显示两张 560px 的对比图，还需给页面、图框和图间距留出 92px。 */
+@media(width < 1212px){#a-plots{flex-wrap:wrap}}
+@media(max-width:840px){.a-summary{padding:16px}#view-anomaly{margin-top:16px}}
+@media(max-width:520px){.a-bar{padding:12px;gap:8px}.a-title{gap:8px}.a-actions{gap:8px}#a-plots{min-height:180px;padding:12px}#view-anomaly .quiet{padding:0 4px}#view-anomaly .btn,#view-anomaly .primary{padding:0 8px}#work-views{gap:16px;justify-content:space-between}#work-views .nav-item{font-size:13px;white-space:nowrap}}

@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="RF-GPT 内网频谱分析工作台。">
+  <title>RF-GPT · 频谱工作台</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css?v=analysis1213b">
+  <script src="/app.js?v=analysis1213b" defer></script>
+  <script src="/dialog.js?v=analysis1213b" defer></script>
+  <script src="/voice.js?v=analysis1213b" defer></script>
+  <link rel="stylesheet" href="/anomaly.css?v=f3">
+  <script src="/anomaly.js?v=home1212a" defer></script>
+  <link rel="stylesheet" href="/live.css?v=analysis1213b">
+  <script src="/live.js?v=analysis1213b" defer></script>
+</head>
+<body>
+<header><div class="bar wrap">
+ <div class="brand"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4m4-8v12m4-16v20m4-14v8m4-11v14m4-9v4" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>RF-GPT</div>
+ <div class="slash" aria-hidden="true"></div>
+ <nav id="work-views" aria-label="工作区">
+  <button class="nav-item" data-view="upload" aria-pressed="true">图片分析</button>
+  <button class="nav-item" data-view="anomaly">异常检测</button>
+ </nav>
+ <div class="tools"><button class="quiet" id="open-history" title="历史记录" aria-label="历史记录"><i data-i="clock"></i><span>历史记录</span></button>
+ <b class="sep"></b>
+ <button class="icon" id="settings" title="显示设置" aria-label="显示设置"><i data-i="sliders"></i></button></div>
+</div></header>
+<main class="wrap">
+      <form id="access" class="access" hidden><label for="token">服务访问口令</label><input type="password" id="token" autocomplete="current-password" placeholder="输入管理员提供的口令"><button type="submit">连接服务</button></form>
+
+  <div id="error" class="error" role="alert" hidden>
+    <div><strong id="error-title"></strong><p id="error-message"></p><p id="error-action"></p></div>
+    <button id="dismiss-error" class="icon" aria-label="关闭错误提示"><i data-i="close"></i></button>
+  </div>
+  <div id="backend-notice" hidden><span id="backend-description"></span></div>
+  <section id="view-upload" aria-labelledby="title">
+    <div class="heading"><div class="source-title"><h1 id="title">频谱分析</h1>
+        <div id="sources" role="group" aria-label="数据来源">
+          <button id="source-file" aria-pressed="true">离线</button>
+          <button id="source-live" aria-pressed="false">实采</button>
+        </div></div>
+      <div class="row" id="actions">
+        <label id="rate-label" hidden>刷新上限
+          <select id="live-rate" aria-label="刷新上限">
+            <option value="1">1 FPS</option>
+            <option value="5">5 FPS</option>
+            <option value="8">8 FPS</option>
+            <option value="10" selected>10 FPS</option>
+            <option value="12">12 FPS</option>
+          </select>
+        </label>
+        <button class="btn" id="upload"><i data-i="upload"></i>上传图片</button>
+        <input id="files" type="file" accept=".png,.jpg,.jpeg,.webp,.bmp" multiple hidden>
+        <button class="btn" id="export" disabled><i data-i="download"></i>导出<i data-i="down"></i></button>
+      </div>
+    </div>
+    <div class="work" id="workspace">
+        <section class="viewer" aria-label="频谱图">
+   <div class="strip imagebar">
+    <div class="file-name"><i data-i="photo"></i><span id="filename">频谱图</span></div>
+    <div class="zoom row" id="zoom" hidden><button class="icon" id="minus" title="缩小" aria-label="缩小"><i data-i="minus"></i></button><button id="fit" class="mono" title="恢复适应窗口">100%</button><button id="plus" class="icon" title="放大" aria-label="放大"><i data-i="plus"></i></button><b class="sep"></b><button id="expand" class="icon" aria-label="全屏查看" title="全屏查看"><i data-i="expand"></i></button></div>
+   </div>
+   <nav id="phy-tabs" aria-label="接收视图">
+     <div role="group" aria-label="图表">
+       <button data-mode="tf" aria-pressed="true">时频图</button>
+       <button data-mode="iq" aria-pressed="false">星座图</button>
+       <button data-mode="both" aria-pressed="false">联合视图</button>
+     </div>
+     <div role="group" aria-label="接收帧控制" class="frame-controls">
+       <button id="phy-follow" aria-pressed="true">跟随最新</button>
+       <button id="phy-lock" aria-pressed="false">锁定当前</button>
+     </div>
+   </nav>
+   <section id="phy-panel" hidden aria-label="接收解调">
+     <div class="phy-head"><strong id="phy-record">等待接收帧</strong><button id="phy-relock" class="btn" hidden>更新锁定帧</button></div>
+     <img id="phy-spectrum" hidden alt="同次接收的时频图，横轴为时间，纵轴为频偏">
+     <p id="phy-axis" class="mono" hidden></p>
+     <div id="phy-body"><div><canvas id="phy-scatter" width="700" height="700" hidden aria-label="均衡后符号星座图，横轴 I，纵轴 Q"></canvas><p id="phy-message" role="status">等待有效接收帧</p></div><dl id="phy-values"></dl></div>
+     <small id="phy-refresh-hint"></small>
+   </section>
+   <div class="plane" id="plane">
+    <div id="dropzone" role="button" tabindex="0" aria-label="选择或拖入频谱图片">
+      <i data-i="upload"></i><strong>拖放频谱图到这里</strong>
+      <span>点击选择图片，或从剪贴板粘贴</span>
+      <small>PNG / JPG / WebP / BMP · 单张不超过 20 MB</small>
+    </div>
+    <div id="live-empty" hidden><strong id="live-status" role="status">等待接收</strong>
+            <span id="live-hint">在 92 的演示控制面板开始收发。</span></div>
+          <div id="plot" hidden>
+     <div class="x-axis axis" id="axisX" aria-hidden="true"></div>
+     <div class="y-axis axis" id="axisY" aria-hidden="true"></div>
+     <div id="viewport" tabindex="0" aria-label="移动鼠标查看像素位置，放大后可拖动画面">
+      <img id="photo" alt="" draggable="false">
+      <div id="cursor" hidden><div></div></div>
+     </div>
+    </div>
+    <div id="drop"><i data-i="upload"></i>松开以添加图片</div>
+   </div>
+   <div class="meta">
+    <span class="mono" id="facts">单批最多 8 张 · 合计 64 MB</span>
+    <span class="mono cursor-info" id="coords"></span>
+    <button class="quiet" id="clear" disabled>清空图片</button>
+   </div>
+   <div id="live-info" class="mono" hidden></div>
+   <div id="previews" aria-label="切换或移除图片" hidden></div>
+  </section>
+
+      <section class="analysis" aria-labelledby="analysis-heading">
+        <div class="strip">
+          <div class="analysis-title row">
+            <h2 id="analysis-heading">综合分析</h2>
+            <span id="analysis-object" class="sub"></span>
+          </div>
+          <span id="run-slot"><button id="submit" class="btn primary" disabled>开始分析</button></span>
+        </div>
+        <div class="job-status" id="job" hidden role="status"><strong id="state-badge"></strong><span id="progress"></span></div>
+        <p id="warning" class="warning" hidden></p>
+        <dl id="analysis-fields" class="analysis-fields" aria-label="当前频谱分析参数"></dl>
+        <div hidden>
+          <div class="tasks">
+            <button id="task" aria-controls="modes" aria-expanded="false" disabled><span id="task-label"></span></button>
+            <div id="modes" hidden></div>
+          </div>
+          <div id="verdict">
+            <span id="result"></span><span id="caption"></span><span id="mode-description"></span>
+            <span id="duration"><span id="timing"></span></span>
+          </div>
+          <div id="inline-results"></div>
+          <div id="empty-state"><span id="empty-tip"></span></div>
+        </div>
+      </section>
+    </div>
+    <section id="qa-panel" aria-labelledby="qa-heading">
+        <div class="qa-heading">
+          <h2 id="qa-heading">自定义问答</h2>
+          <span id="count">0 轮</span>
+          <span id="voice-file" hidden></span>
+          <small id="turn-clock" class="sub mono" hidden></small>
+          <div class="row right-tools">
+            <button class="quiet" id="raw" hidden><i data-i="code"></i>回答详情</button>
+            <button id="new-chat" type="button" class="quiet" title="结束本轮语音，清空当前对话和锁定帧">新对话</button>
+            <button id="copy" class="icon" title="复制对话" aria-label="复制对话"><i data-i="copy"></i></button>
+          </div>
+        </div>
+        <div class="thread" id="thread">
+          <section id="voice-log" aria-label="对话记录" hidden>
+            <div id="voice-turns" role="log" aria-live="polite"></div>
+          </section>
+        </div>
+        <div class="compose-wrap" id="compose-wrap">
+          <div class="qa-options">
+            <p id="question-image" class="sub" hidden></p>
+            <div id="live-target" hidden>
+              <div id="live-object" class="sub"></div>
+              <div class="row"><label for="target">提问对象</label><select id="target">
+                <option value="smart">按问题判断</option><option value="now">当前帧</option><option value="prior">追问上一帧</option>
+              </select></div>
+            </div>
+            <div id="answer-mode">
+              <label for="answer-style">回答方式</label>
+              <span id="answer-hint" hidden></span>
+              <select id="answer-style" aria-label="回答方式">
+                <option value="auto">自动</option><option value="quick">快速识别</option><option value="deep">深度问答</option>
+              </select>
+            </div>
+          </div>
+          <span id="live-title" hidden></span>
+          <section id="voice" aria-label="中文语音" hidden>
+            <div id="voice-settings" hidden>
+              <span class="voice-name">Serena</span>
+              <label>语音识别<select id="asr-choice" aria-label="语音识别模型"><option value="auto">推荐</option><option value="qwen">Qwen3-ASR</option><option value="whisper">原识别器</option></select></label>
+              <label>停顿<select id="voice-wait" aria-label="说完后等待"><option value="640">自然</option><option value="1200">稍长</option></select></label>
+              <label title="播报时也开启麦克风，检测到说话后停止播报。建议佩戴耳机。"><input type="checkbox" id="voice-barge">说话打断</label>
+            </div>
+            <div id="voice-line" class="row"><span id="voice-mic" hidden>麦克风已关闭</span>
+              <span id="voice-status" role="status" hidden></span></div>
+            <button id="voice-install" class="btn" hidden>下载语音模型（约 486 MB）</button>
+            <div id="voice-controls" class="row" hidden>
+              <button id="voice-interrupt" class="btn" hidden>打断</button>
+              <button id="voice-resume" class="btn" hidden>继续听</button>
+              <span class="stretch"></span>
+              <button id="voice-end" class="btn primary" hidden><i data-i="square"></i>结束对话</button>
+            </div>
+          </section>
+          <div class="composer" id="composer">
+            <div id="question-wrap">
+              <textarea id="question" rows="2" aria-label="输入问题" placeholder="输入问题，或点击口述…" disabled></textarea>
+            </div>
+            <div class="compose-bar">
+              <div class="row" id="dictation" hidden>
+                <button class="quiet" id="dictate" title="口述文字，转写后可继续编辑"><i data-i="mic"></i><span id="dict-label">口述</span></button>
+                <button class="quiet" id="dict-cancel" hidden>取消口述</button>
+              </div>
+              <span id="question-count" class="mono" hidden>0 / 500</span><span class="stretch"></span>
+              <span id="inside-voice"><button class="btn primary" id="voice-start" hidden disabled><i data-i="wave"></i>开始语音对话</button></span>
+              <span id="send-slot"><button id="send-question" class="btn primary" type="button" disabled>发送</button></span>
+            </div>
+          </div>
+          <div id="standalone-voice"></div>
+        </div>
+    </section>
+  </section>
+  <section id="view-anomaly" aria-labelledby="a-title" hidden>
+    <div class="heading"><div class="a-title"><h1 id="a-title">异常检测</h1><span>A3 / 蓝牙仿真演示集</span></div>
+      <div class="a-switch" role="group" aria-label="选样方式"><button id="a-browse" aria-pressed="true">选择样本</button><button id="a-blind" aria-pressed="false">盲测</button></div>
+    </div>
+    <div id="a-filters">
+      <label>蓝牙制式<select id="a-mode"></select></label>
+      <label>异常类别<select id="a-kind"></select></label>
+      <label id="a-fault-wrap" hidden>故障场景<select id="a-fault"></select></label>
+      <label>样本编号<select id="a-number"></select></label>
+    </div>
+    <div class="a-work">
+      <section class="a-panel">
+        <div class="a-bar"><h3>IQ 时频图</h3><div class="a-actions"><button id="a-prev" class="quiet">上一个</button><button id="a-next" class="quiet">下一个</button><button id="a-random" class="btn">随机样本</button></div></div>
+        <div id="a-plots">
+          <figure><img id="a-image" alt="所选蓝牙样本的仿真频谱" hidden><figcaption id="a-caption">等待连接</figcaption></figure>
+          <figure id="a-reference" hidden><img id="a-peer" alt="同源正常蓝牙时频图"><figcaption>同源正常样本</figcaption></figure>
+        </div>
+        <div class="a-bar a-bottom"><span id="a-position"></span><button id="a-compare" class="btn" disabled>对比正常样本</button></div>
+      </section>
+      <section class="a-panel a-right">
+        <div class="a-bar"><h3>检测结果</h3><span class="a-mono" id="a-cost">A3 v2 · RF-GPT</span></div>
+        <div class="a-summary">
+          <p id="a-status" role="status" aria-live="polite">等待选择样本</p>
+          <div id="a-result" hidden>
+            <dl><dt>基础信号制式</dt><dd id="a-base"></dd><dt>异常类别</dt><dd id="a-sub"></dd></dl>
+            <h3>RF-GPT 中文分析</h3><p id="a-zh"></p>
+            <details><summary>模型原始回答</summary><pre id="a-raw"></pre></details>
+          </div>
+          <div id="a-label" hidden></div>
+        </div>
+        <div class="a-bar a-bottom"><button class="btn" id="a-reveal" disabled>查看真实标签</button><button class="primary" id="a-run" disabled>开始异常检测</button></div>
+      </section>
+    </div>
+    <p class="a-note">72 组精选演示样本来自 800 组蓝牙验证数据。A3 在完整验证集上判对 771 组（96.38%）。演示集经过筛选，不能用来估计总体准确率。</p>
+  </section>
+
+  <footer>
+    <div class="hint"><i data-i="laptop"></i><span id="connection">正在连接服务…</span><span id="backend-badge" hidden></span><span id="footer-info"></span></div>
+    <div class="row"><span id="live-session" class="mono" hidden></span><span id="file-count">0 / 8 张</span><b class="sep"></b><button class="quiet" id="model-link">语音模型</button></div>
+  </footer>
+</main>
+<dialog id="dialog">
+  <div class="dialog-head"><h2 id="dialog-title"></h2><button id="close" class="icon" aria-label="关闭"><i data-i="close"></i></button></div>
+  <div id="body">
+    <div id="history-panel" hidden>
+      <div class="row"><span class="sub">仅保存在本浏览器</span><span id="history-count" class="sub"></span><span class="stretch"></span><button id="clear-history" class="quiet">清除历史</button></div>
+      <p id="history-empty">还没有完成的分析批次。</p><div id="history"></div>
+    </div>
+    <div id="batch-panel" hidden>
+      <div class="row"><span id="result-count"></span><span id="batch-info" class="sub"></span><span class="stretch"></span>
+        <button id="export-json" class="btn" disabled>导出 JSON</button><button id="export-csv" class="btn" disabled>导出 CSV</button></div>
+      <p id="empty">还没有结果。</p><div id="results" aria-live="polite"></div>
+    </div>
+    <div id="model-panel" hidden><details id="voice-assets" open><summary>本地模型和下载进度</summary><div id="voice-models">等待服务连接。</div></details>
+      <p>口述内容追加到草稿，点击发送后才会提问。连续对话使用 Serena，停顿约 0.64 秒提交。需要更多思考时间可选“稍长”（1.2 秒）。勾选“说话打断”后，播报期间麦克风也会开启，建议佩戴耳机。每次使用同一张图和最近一轮问答，模型判断需结合实测核对。</p>
+    </div>
+    <div id="settings-panel" hidden>
+      <label class="setting">强调色<select id="accent"><option value="black">黑白</option><option value="green">深绿</option></select></label>
+      <label class="setting">紧凑间距<input id="compact" type="checkbox"></label>
+      <label class="setting">像素标尺<input id="rulers" type="checkbox" checked></label>
+      <label class="setting" id="debug-wrap" hidden>下次提交模拟失败（调试）<input id="debug-fail" type="checkbox"></label>
+      <p>坐标为图像像素位置。横纵轴不代表实际时间或频率。</p>
+    </div>
+    <div id="dynamic" hidden></div>
+  </div>
+</dialog>
+<dialog id="full"><div class="dialog-head"><h2 id="full-name">原图</h2><button class="icon" id="shrink" aria-label="退出全屏"><i data-i="close"></i></button></div><img alt="放大查看频谱图" id="enlarged"></dialog>
+<div id="toast" role="status" hidden></div>
+
+</body>
+</html>
